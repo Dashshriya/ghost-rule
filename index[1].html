@@ -1,0 +1,76 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ghost Rule</title>
+<meta name="claude:search" content="Ghost Rule is a decimal misconception game. You compare numbers, a ghost copies the rule behind your answers, you trap it with your own counterexample, then solve new problems. Graph-paper notebook style.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eaf1ee;--card:#fff;--ink:#14312b;--line:#c5d8d1;--g:#2b4acb;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#10201c;--card:#182d28;--ink:#e6f2ed;--line:#35544c;--g:#a9baff;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#10201c;--card:#182d28;--ink:#e6f2ed;--line:#35544c;--g:#a9baff;color-scheme:dark}
+body{margin:0;background:var(--bg) linear-gradient(var(--line) 1px,transparent 1px) 0 0/100% 32px;color:var(--ink);font:18px/1.6 'Atkinson Hyperlegible',system-ui,sans-serif}
+main{max-width:34rem;margin:24px auto;padding:24px;background:var(--card);border-left:4px solid var(--g)}
+h1,h2,.n{font-family:'Bricolage Grotesque',system-ui,sans-serif;line-height:1.15}
+button,input,textarea{font:inherit;color:inherit;background:var(--card);border:2px solid var(--ink);padding:10px 16px;margin:4px 0;max-width:100%;box-sizing:border-box}
+button{cursor:pointer}button:hover,:focus-visible{outline:3px solid var(--g)}
+.pair{display:flex;gap:12px}.pair>*{flex:1;min-width:0}.n{font-size:2rem;padding:28px 4px}
+textarea{width:100%;min-height:90px}table{width:100%;text-align:center;border-collapse:collapse}td,th{border:1px solid var(--line);font-size:.85rem;padding:6px}
+blockquote{margin:12px 0;font-size:1.25rem;color:var(--g)}
+</style></head><body><main id="app" aria-live="polite"></main>
+<script>
+/*E*/
+const pad=s=>s.padEnd(4,'0'),lz=s=>s.match(/^0*/)[0].length,cmp=(x,y)=>x>y?0:x<y?1:null;
+const R={
+true:['Place value',(a,b)=>cmp(pad(a),pad(b))],
+whole:['Read the digits as a whole number: 35 beats 4.',(a,b)=>cmp(+a,+b)],
+zero:['A zero in front makes it small. Otherwise read it as a whole number.',(a,b)=>lz(a)!=lz(b)?cmp(-lz(a),-lz(b)):cmp(+a,+b)],
+short:['Fewer digits means bigger pieces, so shorter wins.',(a,b)=>a.length!=b.length?cmp(-a.length,-b.length):cmp(+a,+b)],
+flip:['Bigger digits make a smaller number.',(a,b)=>cmp(-a,-b)],
+money:['Only the first two places count, like money.',(a,b)=>cmp(pad(a).slice(0,2),pad(b).slice(0,2))]};
+const ITEMS=[['4','35'],['65','8'],['426','3'],['3','4'],['72','7'],['3','04'],['4502','45'],['62','618'],['173','1749']];
+function diagnose(ans){
+ const s=Object.keys(R).map(k=>[k,ITEMS.reduce((n,[a,b],i)=>{const p=R[k][1](a,b);return n+(p===null?.5:p===ans[i]?1:0)},0)]).sort((x,y)=>y[1]-x[1]);
+ if(ITEMS.every(([a,b],i)=>R.true[1](a,b)===ans[i]))return 'true';
+ const m=s.find(x=>x[0]!=='true');return m[1]>=7.5?m[0]:'none'}
+const isTrap=(r,a,b)=>pad(a)!=pad(b)&&R[r][1](a,b)!==R.true[1](a,b);
+/*E*/
+const POOL=[...ITEMS,['5','25'],['9','12'],['81','8'],['06','5'],['34','217'],['86','3']];
+const T=[['Long jump: which is the longest?',['2.45 m','2.5 m','2.399 m'],1],['Race times: which runner is fastest?',['9.8 s','9.806 s','9.75 s'],2],['Which number lies between 0.6 and 0.7?',['0.06','0.607','0.7001'],1],['Which is closest to 1?',['0.9','1.1','0.95'],2]];
+const control=location.hash==='#control';
+let S;const reset=()=>S={st:'start',ans:[],traps:[],t:[],msg:''};reset();
+const btn=(a,l,v='',c='')=>`<button class="${c}" data-a="${a}" data-v="${v}">${l}</button>`;
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const table=(a,b)=>`<table><tr><th>Number<th>tenths<th>hundredths<th>thousandths<th>ten-thousandths</tr>${[a,b].map(x=>`<tr><th>0.${x}${[...pad(x)].map(d=>`<td>${d}`).join('')}`).join('')}</table><p>Compare from the left. The first column that differs decides.</p>`;
+const sure=a=>`<h2>How sure are you about those answers?</h2>${[25,50,75,100].map(v=>btn(a,v+'%',v)).join(' ')}`;
+const V={
+start:()=>`<h1>Your answers follow a rule.<br>Can you break it?</h1><p>Compare some decimals. No marks, no timer. Go with what you really think.</p>${btn('go','Start comparing')}`,
+test:()=>{const p=ITEMS[S.ans.length];return `<p>${S.ans.length+1} of ${ITEMS.length}</p><h2>Which is bigger?</h2><div class="pair">${p.map((x,i)=>btn('pick','0.'+x,i,'n')).join('')}</div>`},
+c1:()=>sure('c1'),
+ghost:()=>{const q=POOL.filter(([a,b])=>R[S.rule][1](a,b)===R.true[1](a,b)).slice(0,5);return `<h2>Meet your ghost</h2><p>It answers by the rule that best matches your choices:</p><blockquote>${R[S.rule][0]}</blockquote><p>On this quiz it scores <b>${q.length} of ${q.length}</b>:</p><p>${q.map(([a,b])=>`0.${a} or 0.${b}`).join('<br>')}</p><p>We picked pairs where the rule happens to work. A full score can hide a broken rule.</p>${btn('trap','Trap the ghost')}`},
+trap:()=>`<h2>Trap ${S.traps.length+1} of 2</h2><p>Invent two decimals where this rule picks the wrong one:</p><blockquote>${R[S.rule][0]}</blockquote><div class="pair"><input id="a" aria-label="First decimal" placeholder="0.__" inputmode="decimal"><input id="b" aria-label="Second decimal" placeholder="0.__" inputmode="decimal"></div>${btn('set','Set the trap')}<p role="status">${S.msg}</p>`,
+why:()=>`<h2>${control?'In your words':'Caught twice'}</h2>${table(...(S.traps[1]||['4','35']))}<label for="w">How should two decimals be compared, and why?</label><textarea id="w"></textarea>${btn('why','Save my rule')}<p role="status">${S.msg}</p>`,
+answers:()=>`<h2>Correct answers</h2><p>${ITEMS.map(([a,b])=>`0.${[a,b][R.true[1](a,b)]} is bigger than 0.${[a,b][1-R.true[1](a,b)]}`).join('<br>')}</p>${table('4','35')}${btn('next','Continue')}`,
+transfer:()=>{const q=T[S.t.length];return `<p>New problem ${S.t.length+1} of ${T.length}. No hints now.</p><h2>${q[0]}</h2>${q[1].map((o,i)=>btn('t',o,i)).join(' ')}`},
+c2:()=>sure('c2'),
+done:()=>{const pre=ITEMS.filter(([a,b],i)=>R.true[1](a,b)===S.ans[i]).length,post=S.t.filter((x,i)=>x===T[i][2]).length;
+return `<h2>What happened</h2>${S.rule==='none'?'<p>No single rule fit your answers, so there was no ghost this time.</p>':S.rule==='true'&&!control?'<p>All comparisons were right, so there was no ghost to trap.</p>':''}<p>Comparisons at the start: <b>${pre}/${ITEMS.length}</b>, feeling ${S.c1}% sure.<br>New problems: <b>${post}/${T.length}</b>, feeling ${S.c2}% sure.</p><p>${S.why?'Your rule: “'+esc(S.why)+'”':''}</p><p>One sitting can’t prove the idea has stuck. Try again in a week.</p><label for="d">Study record (copy for your evaluation)</label><textarea id="d" readonly>${esc(JSON.stringify({group:control?'control':'ghost',rule:S.rule,pre,post,c1:S.c1,c2:S.c2,answers:S.ans,transfer:S.t,traps:S.traps,why:S.why}))}</textarea>${btn('again','Start over')}`}};
+function draw(){app.innerHTML=V[S.st]()}
+app.onclick=e=>{const el=e.target.closest('[data-a]');if(!el)return;const{a,v}=el.dataset;S.msg='';
+if(a==='go')S.st='test';
+if(a==='pick'){S.ans.push(+v);if(S.ans.length===ITEMS.length)S.st='c1'}
+if(a==='c1'){S.c1=+v;S.rule=diagnose(S.ans);S.st=control?'answers':S.rule==='true'||S.rule==='none'?'transfer':'ghost'}
+if(a==='trap')S.st='trap';
+if(a==='next')S.st='why';
+if(a==='set'){const x=['a','b'].map(i=>document.getElementById(i).value.trim().match(/^0?\.(\d{1,4})$/));
+ if(!x[0]||!x[1])S.msg='Enter two decimals below 1, with up to four places, such as 0.25.';
+ else{const[p,q]=x.map(m=>m[1]);
+  if(pad(p)===pad(q))S.msg='Those two are equal. Try two different values.';
+  else if(S.traps.some(t=>t.map(pad).sort()+''===[p,q].map(pad).sort()+''))S.msg='You already used that pair. Find a new one.';
+  else if(!isTrap(S.rule,p,q))S.msg=`The ghost picked 0.${[p,q][R.true[1](p,q)]} and was right. What kind of pair would fool it?`;
+  else{S.traps.push([p,q]);S.msg='Caught. Now find a different pair.';if(S.traps.length===2){S.msg='';S.st='why'}}}}
+if(a==='why'){const w=document.getElementById('w').value.trim();if(w.length<15){S.msg='Write at least one full sentence.';return app.querySelector('[role=status]').textContent=S.msg}S.why=w;S.st='transfer'}
+if(a==='t'){S.t.push(+v);if(S.t.length===T.length)S.st='c2'}
+if(a==='c2'){S.c2=+v;S.st='done'}
+if(a==='again')reset();
+draw()};
+draw();
+</script></body></html>
